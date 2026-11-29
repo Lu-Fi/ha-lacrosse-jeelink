@@ -1,6 +1,6 @@
-"""Temperature, humidity, dew point, last-seen, and (for the EMT7110 /
-LevelSender protocols carried by the same stick) voltage/current/power/
-energy/level sensors - all dynamically discovered."""
+"""Temperature, humidity, dew point, pressure, last-seen, and (for the
+EMT7110/LevelSender protocols carried by the same stick) voltage/current/
+power/energy/level sensors - all dynamically discovered."""
 from __future__ import annotations
 
 import datetime
@@ -49,6 +49,8 @@ async def async_setup_entry(
                 entities.append(JeeLinkEnergySensor(coordinator, entry, disc.sensor_id))
             elif disc.channel == "level":
                 entities.append(JeeLinkLevelSensor(coordinator, entry, disc.sensor_id))
+            elif disc.channel == "pressure":
+                entities.append(JeeLinkPressureSensor(coordinator, entry, disc.sensor_id))
         if entities:
             async_add_entities(entities)
 
@@ -64,8 +66,9 @@ async def async_setup_entry(
 
 class _LaCrosseBase(RestoreSensor):
     """Common base for all discovered sensor entities (LaCrosse IT+ as well
-    as EMT7110/LevelSender - sensor_id is int for the former, str
-    ("emt_<id>"/"ls_<id>") for the latter, see coordinator.SensorDiscovery)."""
+    as EMT7110/LevelSender/internal sensors - sensor_id is int for LaCrosse
+    IT+, str ("emt_<id>", "ls_<id>", "internal_<id>") for the others,
+    see coordinator.SensorDiscovery)."""
 
     _attr_should_poll = False
     _attr_has_entity_name = True  # name = device name + entity name (e.g. "Terrasse Temperature")
@@ -207,6 +210,26 @@ class LaCrosseDewpointSensor(_LaCrosseBase):
     @property
     def unique_id(self) -> str:
         return f"{self._entry.entry_id}_{self._sensor_id}_dewpoint"
+
+
+# ── JeeLink internal BMP180 sensor ─────────────────────────────────────
+
+
+class JeeLinkPressureSensor(_LaCrosseBase):
+    """Barometric pressure reported by the JeeLink internal BMP180 sensor."""
+
+    _attr_device_class = SensorDeviceClass.PRESSURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "hPa"
+    _attr_suggested_display_precision = 0
+    _attr_translation_key = "pressure"
+
+    def __init__(self, coordinator, entry, sensor_id: str):
+        super().__init__(coordinator, entry, sensor_id, "pressure")
+
+    @property
+    def unique_id(self) -> str:
+        return f"{self._entry.entry_id}_{self._sensor_id}_pressure"
 
 
 # ── EMT7110 (power/energy plug) ─────────────────────────────────────────────

@@ -102,6 +102,9 @@
       },
       "level": {
         "name": "Füllstand"
+      },
+      "pressure": {
+        "name": "Luftdruck"
       }
     },
     "binary_sensor": {

@@ -102,6 +102,9 @@
       },
       "level": {
         "name": "Level"
+      },
+      "pressure": {
+        "name": "Pressure"
       }
     },
     "binary_sensor": {
