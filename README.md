@@ -59,13 +59,10 @@ On connect the integration sends the configured firmware init commands (default 
 
 ### Via HACS (recommended)
 
-1. HACS → three-dot menu → **Custom repositories** → add
-   ```
-   https://github.com/Lu-Fi/ha-lacrosse-jeelink
-   ```
-   with category **Integration**
-2. Search for **"LaCrosse JeeLink"**, download, restart Home Assistant
-3. **Settings → Devices & Services → Add Integration** → "LaCrosse JeeLink Bridge"
+1. In HACS search for **"LaCrosse JeeLink"**, download, restart Home Assistant
+2. **Settings → Devices & Services → Add Integration** → "LaCrosse JeeLink Bridge"
+
+If the integration does not show up in the HACS search yet, add it as a custom repository first: HACS → three-dot menu → **Custom repositories** → add `https://github.com/Lu-Fi/ha-lacrosse-jeelink` with category **Integration**, then continue with step 1.
 
 ### Manual
 
