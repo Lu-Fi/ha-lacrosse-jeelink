@@ -2,6 +2,12 @@
 
 All notable changes to this integration are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.9.0] - 2026-11-29
+
+### Added
+
+- **JeeLink internal BMP180 sensor.** JeeLink clones whose firmware (LaCrosseITPlusReader `InternalSensors`) has a BMP180 report its temperature and air pressure as `OK WS 0 2 ...` telegrams. They now show up as their own device "JeeLink Internal Sensor" with temperature, pressure (hPa) and last-received entities, in their own `internal_0` ID namespace. Only telegrams with exactly 18 fields, ID 0 and type 2 are accepted, so real weather-station `OK WS` lines are ignored. Contributed by @Wallmeier in #4.
+
 ## [1.8.0] - 2026-11-26
 
 ### Added

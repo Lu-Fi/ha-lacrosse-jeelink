@@ -1590,7 +1590,7 @@ class JeeLinkCoordinator:
         """Parse the internal BMP180 telegram emitted by InternalSensors.cpp.
 
         Format:
-          OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255
+          OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255 255
                  <flags> <pressureMSB> <pressureLSB>
 
         Temperature = (MSB*256 + LSB - 1000) / 10 degC.

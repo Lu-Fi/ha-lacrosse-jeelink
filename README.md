@@ -181,7 +181,7 @@ OK LS <id> 0 <levelMSB> <levelLSB> <tempMSB> <tempLSB> <voltByte>
         temp  = (MSB*256 + LSB − 1000) / 10   °C
         volt  =  voltByte / 10                 V
 
-OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255 <flags> <pressureMSB> <pressureLSB>
+OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255 255 <flags> <pressureMSB> <pressureLSB>
         temp     = (MSB*256 + LSB − 1000) / 10   °C
         pressure = MSB*256 + LSB                 hPa
 ```

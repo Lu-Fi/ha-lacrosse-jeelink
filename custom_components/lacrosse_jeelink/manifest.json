@@ -13,5 +13,5 @@
   "issue_tracker": "https://github.com/Lu-Fi/ha-lacrosse-jeelink/issues",
   "loggers": ["custom_components.lacrosse_jeelink"],
   "requirements": [],
-  "version": "1.8.0"
+  "version": "1.9.0"
 }
