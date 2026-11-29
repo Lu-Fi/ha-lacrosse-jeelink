@@ -14,6 +14,7 @@ Home Assistant custom integration for **LaCrosse / TX35 / IT+ temperature and hu
 - Direct serial connection to the JeeLink stick (57600 baud, `OK 9` telegrams)
 - **Automatic sensor discovery**: new sensors appear as devices with temperature, humidity (if present), calculated **dew point** (Magnus formula, identical to FHEM) and a battery-low binary sensor
 - **EMT7110** (LaCrosse power/energy plug) and **LevelSender** (DIY tank/cistern fill-level sender) telegrams are decoded too — the LaCrosseITPlusReader sketch already sends them over the same serial port. Each gets its own device and its own ID namespace, so they never show up mislabelled as a LaCrosse weather sensor. See [Entities](#entities) below.
+- The JeeLink **internal BMP180 sensor** is decoded from `OK WS 0 2 ...` telegrams and provided as its own device with temperature and barometric pressure entities.
 - Second temperature channel (`temperature2`) for sensors with an external probe
 - **Outlier filtering**: absolute limits (−50…60 °C, 1…100 %) plus delta filters (10 K / 20 % jumps); a genuine jump is accepted after N consecutive readings at the same new level (configurable)
 - **Discovery threshold** (like FHEM's `autoCreateThreshold`): new sensors are only created after N packets within T seconds (default 2/120 s) — one-shot decode flukes and fringe receptions never clutter the registry
@@ -146,6 +147,16 @@ Decoded from `OK LS …` telegrams (a DIY/community tank/cistern fill-level send
 | Voltage (`sensor`, V) | Sender battery voltage. |
 | Last received (`sensor`, timestamp, diagnostic) | Same semantics as for LaCrosse sensors. |
 
+### JeeLink internal sensor ("JeeLink Internal Sensor")
+
+Decoded from `OK WS 0 2 ...` telegrams emitted by the `InternalSensors` firmware class. Own device and own ID namespace (`internal_0`) — not shown as an external LaCrosse radio sensor.
+
+| Entity | Description |
+|---|---|
+| Temperature (`sensor`, °C) | Internal BMP180 temperature. |
+| Pressure (`sensor`, hPa) | Barometric pressure from the internal BMP180 sensor. |
+| Last received (`sensor`, timestamp, diagnostic) | When the last internal-sensor packet was received. |
+
 ## Notifications
 
 If a notify entity is configured (and the master switch is on), the integration sends messages for: **connection lost / restored** (serial errors), **radio silence / data resumed** (no packets parsed for the configured time despite an open serial connection; every automatic stick reset attempt is announced as well), **new sensor discovered** (with first readings), **battery low** (once per low-phase per sensor), and **battery replacement detected** (old ID → new radio ID). Every type can be switched on/off individually in the options. Message language follows the Home Assistant system language (German/English).
@@ -169,6 +180,10 @@ OK LS <id> 0 <levelMSB> <levelLSB> <tempMSB> <tempLSB> <voltByte>
         level = (MSB*256 + LSB − 1000) / 10   cm
         temp  = (MSB*256 + LSB − 1000) / 10   °C
         volt  =  voltByte / 10                 V
+
+OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255 <flags> <pressureMSB> <pressureLSB>
+        temp     = (MSB*256 + LSB − 1000) / 10   °C
+        pressure = MSB*256 + LSB                 hPa
 ```
 
 ## Troubleshooting

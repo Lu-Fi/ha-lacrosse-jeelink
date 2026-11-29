@@ -211,8 +211,8 @@ class JeeLinkCoordinator:
         self._battery_notified: set[int] = set()
 
         # sensor_id -> set of channels already created as entities
-        # (sensor_id is int for LaCrosse IT+, str "emt_<id>"/"ls_<id>" for
-        # EMT7110/LevelSender - see SensorDiscovery)
+        # (sensor_id is int for LaCrosse IT+, str "emt_<id>", "ls_<id>" or
+        # "internal_<id>" for the other protocols - see SensorDiscovery)
         self._discovered: dict[int | str, set[str]] = {}
 
         # (sensor_id, channel) -> current value
@@ -461,6 +461,8 @@ class JeeLinkCoordinator:
                 return "emt7110"
             if sensor_id.startswith("ls_"):
                 return "levelsender"
+            if sensor_id.startswith("internal_"):
+                return "internal"
         return "lacrosse"
 
     @callback
@@ -527,6 +529,15 @@ class JeeLinkCoordinator:
                     manufacturer="DIY / LevelSender",
                     model="Fill-Level Sensor",
                     serial_number=raw_id,
+                    via_device_id=self._bridge_device_id,
+                )
+            elif kind == "internal":
+                info = DeviceInfo(
+                    identifiers={(DOMAIN, f"{self._entry_id}_{sensor_id}")},
+                    name="JeeLink Internal Sensor",
+                    manufacturer="JeeLink",
+                    model="BMP180 Internal Sensor",
+                    serial_number="internal",
                     via_device_id=self._bridge_device_id,
                 )
             else:
@@ -614,6 +625,7 @@ class JeeLinkCoordinator:
             ("_energy", "energy"),
             ("_connected", "connected"),
             ("_level", "level"),
+            ("_pressure", "pressure"),
         )
         discoveries: list[SensorDiscovery] = []
         for entity_entry in known_entries:
@@ -1165,6 +1177,8 @@ class JeeLinkCoordinator:
 
                         if line.startswith("OK 9"):
                             parser = self._parse_line
+                        elif line.startswith("OK WS"):
+                            parser = self._parse_internal_sensor_line
                         elif line.startswith("OK EMT7110"):
                             parser = self._parse_emt7110_line
                         elif line.startswith("OK LS"):
@@ -1569,6 +1583,82 @@ class JeeLinkCoordinator:
 
         except (IndexError, ValueError) as exc:
             _LOGGER.error("EMT7110 parse error '%s': %s", line, exc)
+
+    # ── JeeLink internal BMP180 sensor ─────────────────────────────────────
+
+    def _parse_internal_sensor_line(self, line: str) -> None:
+        """Parse the internal BMP180 telegram emitted by InternalSensors.cpp.
+
+        Format:
+          OK WS 0 2 <tempMSB> <tempLSB> 255 255 255 255 255 255 255 255
+                 <flags> <pressureMSB> <pressureLSB>
+
+        Temperature = (MSB*256 + LSB - 1000) / 10 degC.
+        Pressure = MSB*256 + LSB hPa. The firmware ID is always 0, so use
+        an internal_ namespace to keep it separate from an external radio
+        sensor whose LaCrosse IT+ ID may also be 0.
+        """
+        try:
+            parts = line.split()
+            # InternalSensors emits exactly 18 tokens. Reject every truncated
+            # or other OK WS telegram rather than misreading weather fields.
+            if len(parts) != 18:
+                return
+
+            raw_id = int(parts[2])
+            sensor_type = int(parts[3])
+            if raw_id != 0 or sensor_type != 2:
+                return
+
+            self._mark_packet_received()
+
+            temp_raw = (int(parts[4]) << 8) | int(parts[5])
+            temperature = round((temp_raw - 1000) / 10.0, 1)
+            pressure = (int(parts[16]) << 8) | int(parts[17])
+
+            resolved_id = "internal_0"
+            self._debug_log(
+                f"raw={line} | internal BMP180 id={resolved_id} "
+                f"T={temperature}degC pressure={pressure}hPa"
+            )
+
+            if not self._passes_discovery_threshold(resolved_id):
+                return
+
+            new_discoveries: list[SensorDiscovery] = []
+            was_known = resolved_id in self._discovered
+
+            if self.auto_add:
+                known = self._discovered.setdefault(resolved_id, set())
+                for channel in ("temperature", "pressure", "last_seen"):
+                    if channel not in known:
+                        known.add(channel)
+                        new_discoveries.append(SensorDiscovery(resolved_id, channel))
+
+                if new_discoveries:
+                    self._call_soon_threadsafe(
+                        self._fire_discoveries, new_discoveries
+                    )
+                    if not was_known:
+                        self._notify_user(
+                            "new_sensor",
+                            f"JeeLink: interner BMP180-Sensor erkannt "
+                            f"({temperature} °C, {pressure} hPa)",
+                            f"JeeLink: internal BMP180 sensor discovered "
+                            f"({temperature} °C, {pressure} hPa)",
+                        )
+
+            if resolved_id not in self._discovered:
+                return
+
+            temp_key = (resolved_id, "temperature")
+            if self._check_temperature(temp_key, temperature, line):
+                self._update(temp_key, temperature)
+            self._update((resolved_id, "pressure"), pressure)
+            self._update((resolved_id, "last_seen"), int(time.time() // 60 * 60))
+
+        except (IndexError, ValueError) as exc:
+            _LOGGER.error("Internal sensor parse error '%s': %s", line, exc)
 
     # ── LevelSender (DIY tank/cistern fill-level sender) ───────────────────
 
