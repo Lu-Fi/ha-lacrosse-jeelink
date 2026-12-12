@@ -39,6 +39,7 @@ from homeassistant.util.async_ import run_callback_threadsafe
 
 from .const import (
     AUTO_RESET_MAX_ATTEMPTS,
+    BATTERY_LOW_CONFIRM,
     DOMAIN,
     CONF_SERIAL_PORT,
     CONF_AUTO_ADD,
@@ -209,6 +210,8 @@ class JeeLinkCoordinator:
         self._conn_notified_down = False
         # Battery state cache for the "battery low" notification
         self._battery_notified: set[int] = set()
+        # Consecutive packets with the low-battery bit set, per sensor
+        self._battery_low_streak: dict[int, int] = {}
 
         # sensor_id -> set of channels already created as entities
         # (sensor_id is int for LaCrosse IT+, str "emt_<id>", "ls_<id>" or
@@ -837,6 +840,7 @@ class JeeLinkCoordinator:
         self._discovered.pop(sensor_id, None)
         self._sensor_device_infos.pop(sensor_id, None)
         self._battery_notified.discard(sensor_id)
+        self._battery_low_streak.pop(sensor_id, None)
         self._replace_battery.pop(sensor_id, None)
         self._discovery_candidates.pop(sensor_id, None)
         cancel = self._replace_expiry_cancels.pop(sensor_id, None)
@@ -1475,8 +1479,18 @@ class JeeLinkCoordinator:
             # 4-second packet creates a new state (database row).
             self._update((resolved_id, "last_seen"), int(time.time() // 60 * 60))
 
-            # Battery update (+ one-time message on transition to "low")
-            if battery_low and resolved_id not in self._battery_notified:
+            # Battery update (+ one-time message on transition to "low").
+            # A single packet with the bit set is often a glitch, so "low"
+            # needs BATTERY_LOW_CONFIRM consecutive packets; a normal packet
+            # clears it at once.
+            if battery_low:
+                streak = self._battery_low_streak.get(resolved_id, 0) + 1
+                self._battery_low_streak[resolved_id] = streak
+            else:
+                streak = 0
+                self._battery_low_streak.pop(resolved_id, None)
+            battery_confirmed = streak >= BATTERY_LOW_CONFIRM
+            if battery_confirmed and resolved_id not in self._battery_notified:
                 self._battery_notified.add(resolved_id)
                 # Only notify for already known sensors (no spam right at
                 # the first discovery of a sensor with an empty battery).
@@ -1489,7 +1503,7 @@ class JeeLinkCoordinator:
                     )
             elif not battery_low:
                 self._battery_notified.discard(resolved_id)
-            self._update((resolved_id, "battery"), battery_low)
+            self._update((resolved_id, "battery"), battery_confirmed)
 
         except (IndexError, ValueError) as exc:
             _LOGGER.error("Parse error '%s': %s", line, exc)

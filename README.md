@@ -2,6 +2,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
 [![GitHub release](https://img.shields.io/github/release/Lu-Fi/ha-lacrosse-jeelink.svg)](https://github.com/Lu-Fi/ha-lacrosse-jeelink/releases)
+[![Installations](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.lacrosse_jeelink.total&label=installations&color=blue)](https://analytics.home-assistant.io/custom_integrations.json)
 [![Validate](https://github.com/Lu-Fi/ha-lacrosse-jeelink/actions/workflows/validate.yml/badge.svg)](https://github.com/Lu-Fi/ha-lacrosse-jeelink/actions/workflows/validate.yml)
 [![GitHub last commit](https://img.shields.io/github/last-commit/Lu-Fi/ha-lacrosse-jeelink.svg)](https://github.com/Lu-Fi/ha-lacrosse-jeelink/commits)
 [![License](https://img.shields.io/github/license/Lu-Fi/ha-lacrosse-jeelink.svg)](https://github.com/Lu-Fi/ha-lacrosse-jeelink/blob/main/LICENSE)
@@ -115,7 +116,7 @@ Copy `custom_components/lacrosse_jeelink/` into your `config/custom_components/`
 | Temperature2 (`sensor`, °C) | Second channel, only for sensors with an external probe. |
 | Humidity (`sensor`, %) | Only created if the sensor actually reports humidity. |
 | Dew point (`sensor`, °C) | Calculated from temperature + humidity (Magnus formula, same coefficients as FHEM). |
-| Battery (`binary_sensor`, diagnostic) | On = battery low (bit 7 of the humidity byte). |
+| Battery (`binary_sensor`, diagnostic) | On = battery low (bit 7 of the humidity byte) in 5 consecutive packets; a single normal packet turns it off. |
 | Last received (`sensor`, timestamp, diagnostic) | When the last radio packet of this sensor was received — counts every parsed packet, even ones rejected by the outlier filter. Quantized to full minutes to keep database writes low. Useful for detecting dead sensors (empty battery, out of range) in automations. |
 | Battery replaced (`button`) | Arms the replacement mode: swap the battery within the window and the new radio ID is aliased to this device. The button's `replace_active` attribute shows whether the window is currently open. |
 

@@ -51,6 +51,7 @@ DEFAULT_NOTIFY_ENTITY = ""          # empty = no notifications
 DEFAULT_DATA_TIMEOUT = 15           # minutes without any parsed packet -> warn (0 = off)
 DEFAULT_AUTO_RESET = True           # DTR-reset the stick on radio silence
 AUTO_RESET_MAX_ATTEMPTS = 3         # resets per silence episode, one per data_timeout
+BATTERY_LOW_CONFIRM = 5             # consecutive low-battery packets before the sensor turns on / notifies
 DEFAULT_STALE_CLEANUP_HOURS = 0     # hours before auto-removing silent unnamed sensors (0 = off)
 DEFAULT_INIT_COMMANDS = "7m 10t"    # data-rate toggle mask 7, toggle every 10 s
 DEFAULT_DISCOVERY_MIN_PACKETS = 2   # packets within the window before a new sensor is created (1 = immediately)

@@ -2,6 +2,16 @@
 
 All notable changes to this integration are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.9.1] - 2026-12-12
+
+### Fixed
+
+- **Single glitch packets raised "battery low" notifications.** The battery binary sensor turned on and the notification fired as soon as one packet had the low-battery bit set. In a 14-day history of ten sensors, most "on" periods lasted only 1 to 35 seconds. The sensor now turns on, and the notification is sent, only after 5 consecutive packets from the same sensor carry the bit. A normal packet clears it immediately.
+
+### Added
+
+- README badge with the number of installations, taken from the Home Assistant analytics (only installations with analytics enabled are counted).
+
 ## [1.9.0] - 2026-11-29
 
 ### Added
